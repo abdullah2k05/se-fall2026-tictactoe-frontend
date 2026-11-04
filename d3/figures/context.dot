@@ -1,0 +1,21 @@
+digraph context {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=12, nodesep=0.18, ranksep=0.45, pad=0.15, bgcolor="white"];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=12, color="#3c4a5a", penwidth=1.2, fillcolor="#ffffff", margin="0.14,0.08"];
+  edge  [fontname="Helvetica", fontsize=10, color="#5a6675", penwidth=1.1];
+
+  Player [label="Player", fillcolor="#eaf1fb"];
+
+  subgraph cluster_ours {
+    label="Our component";
+    fontname="Helvetica-Bold"; fontsize=12; fontcolor="#1f4e79";
+    style="rounded,dashed"; color="#1f4e79"; penwidth=1.2;
+    Frontend [label="Tic-Tac-Toe Frontend\n(React + TS)", fillcolor="#d7e6f7", penwidth=1.6];
+  }
+
+  Backend [label="Backend Service\n(backend team)", fillcolor="#f1f1f1"];
+  DB      [shape=cylinder, label="Persistent\nStorage", fillcolor="#f1f1f1"];
+
+  Player   -> Frontend [dir=both];
+  Frontend -> Backend  [label="HTTPS / JSON", dir=both];
+  Backend  -> DB       [label="read / write", dir=both];
+}

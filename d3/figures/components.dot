@@ -1,0 +1,48 @@
+digraph components {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=11, nodesep=0.35, ranksep=0.55, pad=0.25, bgcolor="white", compound=true, newrank=true];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, color="#3c4a5a", penwidth=1.1, fillcolor="#ffffff", margin="0.14,0.08"];
+  edge  [fontname="Helvetica", fontsize=8, color="#5a6675", penwidth=1.0];
+
+  Player [label="Player", shape=box, style="rounded,filled", fillcolor="#eaf1fb", fontsize=11];
+
+  subgraph cluster_fe {
+    label="Tic-Tac-Toe Frontend (our component)";
+    fontname="Helvetica-Bold"; fontsize=11; fontcolor="#1f4e79";
+    style="rounded,dashed"; color="#1f4e79"; penwidth=1.2;
+
+    Router  [label="App Shell\n& Router", fillcolor="#d7e6f7"];
+    Setup   [label="Game Setup\nView", fillcolor="#d7e6f7"];
+    Game    [label="Game Board\nView", fillcolor="#d7e6f7"];
+    State   [label="Game State Manager\n(rules engine)", fillcolor="#c9dcf2", penwidth=1.6];
+    AI      [label="AI Engine\n(3x3 minimax,\n4x4 heuristic)", fillcolor="#d7e6f7"];
+    History [label="History\nView", fillcolor="#d7e6f7"];
+    Stats   [label="Statistics\nView", fillcolor="#d7e6f7"];
+    API     [label="API Client", fillcolor="#d7e6f7"];
+    Cache   [label="Local Cache\n(localStorage)", fillcolor="#eef3f9"];
+  }
+
+  Backend [label="Backend Service\n(backend team)", fillcolor="#f1f1f1"];
+  DB      [shape=cylinder, label="Persistent Storage", fillcolor="#f1f1f1"];
+
+  Player -> Router [label="uses"];
+
+  Router -> Setup;
+  Router -> Game;
+  Router -> History;
+  Router -> Stats;
+
+  Setup  -> State [label="session config"];
+  Game   -> State [label="move / control"];
+  State  -> Game  [label="board + status"];
+  State  -> AI    [label="AI turn"];
+  AI     -> State [label="legal move"];
+
+  State   -> API [label="record result"];
+  History -> API [label="read history"];
+  Stats   -> API [label="read history"];
+
+  API -> Cache   [label="cache / fallback", dir=both];
+  API -> Backend [label="REST / JSON over HTTPS", dir=both];
+  Backend -> DB  [label="read / write", dir=both];
+
+}

@@ -1,0 +1,35 @@
+digraph usecases {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, nodesep=0.35, ranksep=1.3, pad=0.25, bgcolor="white", newrank=true];
+  node  [fontname="Helvetica", fontsize=10, color="#3c4a5a", penwidth=1.1];
+  edge  [fontname="Helvetica", fontsize=8, color="#5a6675", penwidth=1.0];
+
+  Player [shape=box, style="rounded,filled", fillcolor="#eaf1fb", label="Player", width=1.0, height=0.55];
+  System [shape=box, style="rounded,filled", fillcolor="#eaf1fb", label="System /\nAI Engine", width=1.0, height=0.55];
+
+  subgraph cluster_uc {
+    label="Tic-Tac-Toe Frontend";
+    fontname="Helvetica-Bold"; fontsize=11; fontcolor="#1f4e79";
+    style="rounded,dashed"; color="#1f4e79"; penwidth=1.2;
+    node [shape=ellipse, style="filled", fillcolor="#f7fafd", width=2.2, height=0.62];
+
+    uc1 [label="Configure and\nstart game"];
+    uc2 [label="Make a move"];
+    uc3 [label="Restart / new game"];
+    uc4 [label="View game history"];
+    uc5 [label="View statistics"];
+    uc6 [label="Compute AI move"];
+    uc7 [label="Detect win / draw"];
+    uc8 [label="Track score and\npersist result"];
+  }
+
+  Player -> uc1;
+  Player -> uc2;
+  Player -> uc3;
+  Player -> uc4;
+  Player -> uc5;
+
+  System -> uc6;
+  System -> uc7;
+  System -> uc8;
+
+}
