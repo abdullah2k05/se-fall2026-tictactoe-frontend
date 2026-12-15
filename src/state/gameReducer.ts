@@ -1,4 +1,11 @@
-import { applyMoveToBoard, buildMove, createBoard, evaluateBoard, isLegalMove } from '../domain/rules';
+import {
+  applyMoveToBoard,
+  buildMove,
+  createBoard,
+  evaluateBoard,
+  isLegalMove,
+  isValidCellIndex,
+} from '../domain/rules';
 import {
   type GameConfig,
   type GameRecord,
@@ -44,6 +51,7 @@ export const initialGameState: GameState = {
   lastCompleted: null,
 };
 
+/** Generates a unique identifier, falling back when `crypto.randomUUID` is unavailable. */
 export function newId(): string {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
     return crypto.randomUUID();
@@ -55,6 +63,11 @@ function nowIso(meta?: Meta): string {
   return meta?.now ?? new Date().toISOString();
 }
 
+function isAiTurn(session: Session): boolean {
+  return session.mode === 'ai' && session.activeSymbol === session.aiSymbol;
+}
+
+/** Creates a fresh active game session for the given configuration and starting symbol. */
 export function createSession(config: GameConfig, firstSymbol: Symbol, meta?: Meta): Session {
   return {
     id: meta?.id ?? newId(),
@@ -75,6 +88,7 @@ export function createSession(config: GameConfig, firstSymbol: Symbol, meta?: Me
   };
 }
 
+/** Converts a completed (`WON` or `DRAW`) session into a persistable `GameRecord`. */
 export function toRecord(session: Session): GameRecord {
   if (session.status !== 'WON' && session.status !== 'DRAW') {
     throw new Error('Only completed games can be recorded');
@@ -102,12 +116,23 @@ function withRecord(state: GameState, session: Session): GameState {
   return { ...state, session: recorded, lastCompleted: toRecord(recorded) };
 }
 
+function resetSessionState(state: GameState, session: Session | null): GameState {
+  return {
+    ...state,
+    session,
+    aiThinking: false,
+    aiToken: state.aiToken + 1,
+    notice: null,
+    lastCompleted: null,
+  };
+}
+
 function messageFor(session: Session | null, index: number): string {
   if (!session) return 'Start a game before making a move.';
   if (session.status === 'WON' || session.status === 'DRAW') return 'The game has ended. Start a new game.';
   if (session.status !== 'ACTIVE') return 'This game is not active.';
-  if (session.mode === 'ai' && session.activeSymbol === session.aiSymbol) return 'Please wait for the AI move.';
-  if (!Number.isInteger(index) || index < 0 || index >= session.boardSize * session.boardSize) return 'That cell is outside the board.';
+  if (isAiTurn(session)) return 'Please wait for the AI move.';
+  if (!isValidCellIndex(index, session.boardSize)) return 'That cell is outside the board.';
   if (session.board[index] !== null) return 'That cell is already taken.';
   return 'That move is not allowed.';
 }
@@ -115,7 +140,7 @@ function messageFor(session: Session | null, index: number): string {
 function applyMove(state: GameState, index: number, meta?: Meta, aiMove = false): GameState {
   const session = state.session;
   if (!session) return { ...state, notice: messageFor(session, index) };
-  if (!aiMove && session.mode === 'ai' && session.activeSymbol === session.aiSymbol) {
+  if (!aiMove && isAiTurn(session)) {
     return { ...state, notice: 'Please wait for the AI move.' };
   }
   if (!isLegalMove(session, index)) {
@@ -140,71 +165,37 @@ function applyMove(state: GameState, index: number, meta?: Meta, aiMove = false)
   return withRecord({ ...state, aiThinking: false, notice: null }, next);
 }
 
+/** Pure state reducer managing game setup, moves, AI turn coordination, and lifecycle. */
 export function gameReducer(state: GameState, action: GameAction): GameState {
   switch (action.type) {
     case 'configure':
       return { ...state, config: { ...state.config, ...action.config } };
 
     case 'start':
-      return {
-        ...state,
-        session: createSession(state.config, action.firstSymbol, action.meta),
-        aiThinking: false,
-        aiToken: state.aiToken + 1,
-        notice: null,
-        lastCompleted: null,
-      };
+    case 'restart':
+      return resetSessionState(state, createSession(state.config, action.firstSymbol, action.meta));
 
     case 'move':
       return applyMove(state, action.index, action.meta);
 
     case 'beginAiTurn':
-      if (!state.session || state.session.mode !== 'ai') return state;
-      if (state.session.status !== 'ACTIVE' || state.session.activeSymbol !== state.session.aiSymbol) return state;
+      if (!state.session || !isAiTurn(state.session) || state.session.status !== 'ACTIVE') return state;
       if (action.token !== state.aiToken) return state;
       return { ...state, aiThinking: true };
 
     case 'completeAiTurn': {
       const session = state.session;
-      if (!session || action.token !== state.aiToken) return state;
-      if (session.mode !== 'ai' || session.activeSymbol !== session.aiSymbol) return state;
+      if (!session || action.token !== state.aiToken || !isAiTurn(session)) return state;
       return applyMove({ ...state, aiThinking: false }, action.index, action.meta, true);
     }
 
-    case 'restart':
-      return {
-        ...state,
-        session: createSession(state.config, action.firstSymbol, action.meta),
-        aiThinking: false,
-        aiToken: state.aiToken + 1,
-        notice: null,
-        lastCompleted: null,
-      };
-
     case 'cancel':
     case 'newGame':
-      return {
-        ...state,
-        session: null,
-        aiThinking: false,
-        aiToken: state.aiToken + 1,
-        notice: null,
-        lastCompleted: null,
-      };
+      return resetSessionState(state, null);
 
     case 'restore': {
       const restored = { ...action.session };
-      return withRecord(
-        {
-          ...state,
-          session: restored,
-          aiThinking: false,
-          aiToken: state.aiToken + 1,
-          notice: null,
-          lastCompleted: null,
-        },
-        restored,
-      );
+      return withRecord(resetSessionState(state, restored), restored);
     }
 
     case 'dismissNotice':

@@ -1,5 +1,5 @@
-import { allLines, emptyIndices, findWinningLine, placeSymbol } from '../domain/rules';
-import type { Board, BoardSize, Symbol } from '../domain/types';
+import { allLines, emptyIndices, findWinningLine, placeSymbol, toPosition } from '../domain/rules';
+import { type Board, type BoardSize, type Symbol, opponentOf } from '../domain/types';
 
 export interface AiOptions {
   maxDepth?: number;
@@ -9,13 +9,16 @@ export interface AiOptions {
 
 const WIN_SCORE = 1_000_000;
 
-function other(symbol: Symbol): Symbol {
-  return symbol === 'X' ? 'O' : 'X';
+function centerDistance(index: number, boardSize: BoardSize): number {
+  const center = (boardSize - 1) / 2;
+  const { row, col } = toPosition(index, boardSize);
+  return Math.abs(row - center) + Math.abs(col - center);
 }
 
 function lineScore(board: Board, symbol: Symbol, boardSize: BoardSize): number {
-  const opponent = other(symbol);
+  const opponent = opponentOf(symbol);
   let score = 0;
+
   for (const line of allLines(boardSize)) {
     let mine = 0;
     let theirs = 0;
@@ -27,27 +30,20 @@ function lineScore(board: Board, symbol: Symbol, boardSize: BoardSize): number {
     if (mine > 0) score += 10 ** mine;
     if (theirs > 0) score -= 10 ** theirs;
   }
-  const center = (boardSize - 1) / 2;
+
   board.forEach((cell, index) => {
-    if (cell !== symbol) return;
-    const row = Math.floor(index / boardSize);
-    const col = index % boardSize;
-    score += Math.max(0, 3 - Math.abs(row - center) - Math.abs(col - center));
+    if (cell === symbol) {
+      score += Math.max(0, 3 - centerDistance(index, boardSize));
+    }
   });
+
   return score;
 }
 
 function orderedMoves(board: Board, boardSize: BoardSize): number[] {
-  const center = (boardSize - 1) / 2;
-  return emptyIndices(board).sort((a, b) => {
-    const ar = Math.floor(a / boardSize);
-    const ac = a % boardSize;
-    const br = Math.floor(b / boardSize);
-    const bc = b % boardSize;
-    const ad = Math.abs(ar - center) + Math.abs(ac - center);
-    const bd = Math.abs(br - center) + Math.abs(bc - center);
-    return ad - bd || a - b;
-  });
+  return emptyIndices(board).sort(
+    (a, b) => centerDistance(a, boardSize) - centerDistance(b, boardSize) || a - b,
+  );
 }
 
 function minimax(
@@ -62,7 +58,7 @@ function minimax(
   now: () => number,
 ): number {
   if (findWinningLine(board, boardSize, aiSymbol)) return WIN_SCORE + depth;
-  if (findWinningLine(board, boardSize, other(aiSymbol))) return -WIN_SCORE - depth;
+  if (findWinningLine(board, boardSize, opponentOf(aiSymbol))) return -WIN_SCORE - depth;
 
   const moves = emptyIndices(board);
   if (moves.length === 0) return 0;
@@ -70,44 +66,31 @@ function minimax(
     return lineScore(board, aiSymbol, boardSize);
   }
 
-  if (turn === aiSymbol) {
-    let best = -Infinity;
-    for (const index of orderedMoves(board, boardSize)) {
-      const value = minimax(
-        placeSymbol(board, index, turn),
-        boardSize,
-        aiSymbol,
-        other(turn),
-        depth - 1,
-        alpha,
-        beta,
-        deadline,
-        now,
-      );
-      best = Math.max(best, value);
-      alpha = Math.max(alpha, best);
-      if (beta <= alpha) break;
-    }
-    return best;
-  }
+  const isMaximizing = turn === aiSymbol;
+  let best = isMaximizing ? -Infinity : Infinity;
 
-  let best = Infinity;
   for (const index of orderedMoves(board, boardSize)) {
     const value = minimax(
       placeSymbol(board, index, turn),
       boardSize,
       aiSymbol,
-      other(turn),
+      opponentOf(turn),
       depth - 1,
       alpha,
       beta,
       deadline,
       now,
     );
-    best = Math.min(best, value);
-    beta = Math.min(beta, best);
+    if (isMaximizing) {
+      best = Math.max(best, value);
+      alpha = Math.max(alpha, best);
+    } else {
+      best = Math.min(best, value);
+      beta = Math.min(beta, best);
+    }
     if (beta <= alpha) break;
   }
+
   return best;
 }
 
@@ -129,7 +112,7 @@ function searchBest(
       placeSymbol(board, index, aiSymbol),
       boardSize,
       aiSymbol,
-      other(aiSymbol),
+      opponentOf(aiSymbol),
       maxDepth - 1,
       alpha,
       Infinity,
@@ -143,9 +126,24 @@ function searchBest(
     alpha = Math.max(alpha, bestScore);
     if (now() >= deadline) break;
   }
+
   return bestMove;
 }
 
+function findImmediateWinningMove(
+  board: Board,
+  boardSize: BoardSize,
+  targetSymbol: Symbol,
+  legal: readonly number[],
+): number | null {
+  for (const index of legal) {
+    const next = placeSymbol(board, index, targetSymbol);
+    if (findWinningLine(next, boardSize, targetSymbol)) return index;
+  }
+  return null;
+}
+
+/** Computes the next AI move using minimax (3x3) or depth-limited search (4x4). */
 export function computeMove(
   board: Board,
   symbol: Symbol,
@@ -162,15 +160,12 @@ export function computeMove(
   const maxDepth = options.maxDepth ?? (boardSize === 3 ? legal.length : 4);
 
   try {
-    for (const index of legal) {
-      const next = placeSymbol(board, index, symbol);
-      if (findWinningLine(next, boardSize, symbol)) return index;
-    }
-    const opponent = other(symbol);
-    for (const index of legal) {
-      const next = placeSymbol(board, index, opponent);
-      if (findWinningLine(next, boardSize, opponent)) return index;
-    }
+    const winningMove = findImmediateWinningMove(board, boardSize, symbol, legal);
+    if (winningMove !== null) return winningMove;
+
+    const blockingMove = findImmediateWinningMove(board, boardSize, opponentOf(symbol), legal);
+    if (blockingMove !== null) return blockingMove;
+
     const move = searchBest(board, boardSize, symbol, maxDepth, deadline, now);
     return move >= 0 ? move : legal[0];
   } catch {

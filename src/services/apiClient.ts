@@ -1,5 +1,6 @@
 import type { GameRecord, HistoryResult } from '../domain/types';
 import {
+  type CacheData,
   mergeRecords,
   parseRecord,
   readCache,
@@ -38,19 +39,31 @@ function recordListFromPayload(payload: unknown): GameRecord[] {
   return rawList.map(parseRecord).filter((record): record is GameRecord => record !== null);
 }
 
-function localHistory(): GameRecord[] {
-  const { data } = readCache();
-  return mergeRecords(data.history, data.pending.map((record) => ({ ...record, pending: true })));
+function markPending(records: readonly GameRecord[]): GameRecord[] {
+  return records.map((record) => ({ ...record, pending: true }));
 }
 
+function mergeWithPending(base: GameRecord[], cache: CacheData): GameRecord[] {
+  return mergeRecords(base, markPending(cache.pending));
+}
+
+function markPersisted(cache: CacheData, record: GameRecord, originalId: string): void {
+  writeCache({
+    history: upsertRecord(cache.history, record),
+    pending: removeRecord(cache.pending, originalId),
+  });
+}
+
+/** Returns true when a non-empty backend base URL is configured. */
 export function isBackendConfigured(baseUrl: string = DEFAULT_API_BASE): boolean {
   return baseUrl.length > 0;
 }
 
+/** Fetches game history from the configured backend, falling back to cached/local records offline. */
 export async function fetchHistory(baseUrl: string = DEFAULT_API_BASE): Promise<HistoryResult> {
   const cache = readCache().data;
   if (!isBackendConfigured(baseUrl)) {
-    return { records: localHistory(), source: 'local', complete: true };
+    return { records: mergeWithPending(cache.history, cache), source: 'local', complete: true };
   }
 
   try {
@@ -62,19 +75,20 @@ export async function fetchHistory(baseUrl: string = DEFAULT_API_BASE): Promise<
     const records = recordListFromPayload(await response.json());
     writeCache({ history: records });
     return {
-      records: mergeRecords(records, cache.pending.map((record) => ({ ...record, pending: true }))),
+      records: mergeWithPending(records, cache),
       source: 'server',
       complete: true,
     };
   } catch {
     return {
-      records: mergeRecords(cache.history, cache.pending.map((record) => ({ ...record, pending: true }))),
+      records: mergeWithPending(cache.history, cache),
       source: 'cache',
       complete: false,
     };
   }
 }
 
+/** Submits a completed game record to the backend, queueing it locally if offline or on error. */
 export async function submitGame(
   record: GameRecord,
   baseUrl: string = DEFAULT_API_BASE,
@@ -83,10 +97,7 @@ export async function submitGame(
   const stored: GameRecord = { ...record, pending: false };
 
   if (!isBackendConfigured(baseUrl)) {
-    writeCache({
-      history: upsertRecord(cache.history, stored),
-      pending: removeRecord(cache.pending, record.id),
-    });
+    markPersisted(cache, stored, record.id);
     return { record: stored, persisted: true, source: 'local' };
   }
 
@@ -102,10 +113,7 @@ export async function submitGame(
       signal: requestTimeout(),
     });
     if (response.status === 409) {
-      writeCache({
-        history: upsertRecord(cache.history, stored),
-        pending: removeRecord(cache.pending, record.id),
-      });
+      markPersisted(cache, stored, record.id);
       return { record: stored, persisted: true, source: 'server' };
     }
     if (response.status !== 200 && response.status !== 201) {
@@ -114,10 +122,7 @@ export async function submitGame(
     const parsed = await response.json().catch(() => null);
     const saved = parseRecord(parsed) ?? stored;
     const normalized = { ...saved, pending: false };
-    writeCache({
-      history: upsertRecord(cache.history, normalized),
-      pending: removeRecord(cache.pending, record.id),
-    });
+    markPersisted(cache, normalized, record.id);
     return { record: normalized, persisted: true, source: 'server' };
   } catch {
     const pendingRecord = { ...record, pending: true };
@@ -126,6 +131,7 @@ export async function submitGame(
   }
 }
 
+/** Flushes queued offline game records in order until empty or a request fails. */
 export async function flushPending(baseUrl: string = DEFAULT_API_BASE): Promise<FlushResult> {
   if (!isBackendConfigured(baseUrl)) return { synced: 0, remaining: readCache().data.pending.length };
   const pending = [...readCache().data.pending];
@@ -138,6 +144,7 @@ export async function flushPending(baseUrl: string = DEFAULT_API_BASE): Promise<
   return { synced, remaining: readCache().data.pending.length };
 }
 
+/** Reports whether the browser currently considers itself online. */
 export function browserOnline(): boolean {
   return typeof navigator === 'undefined' ? true : navigator.onLine;
 }

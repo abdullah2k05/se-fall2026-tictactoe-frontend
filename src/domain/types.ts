@@ -61,13 +61,16 @@ export interface GameRecord {
   pending?: boolean;
 }
 
-export interface Statistics {
+export interface SymbolStatistics {
   played: number;
   wins: number;
   losses: number;
   draws: number;
   winRate: number;
-  bySymbol: Record<Symbol, { played: number; wins: number; losses: number; draws: number; winRate: number }>;
+}
+
+export interface Statistics extends SymbolStatistics {
+  bySymbol: Record<Symbol, SymbolStatistics>;
 }
 
 export interface HistoryResult {
