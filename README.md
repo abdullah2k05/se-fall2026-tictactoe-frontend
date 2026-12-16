@@ -17,12 +17,14 @@ Nothing in the code is meant to be clever. Each module has one job, the function
 
 | File | Description |
 | --- | --- |
-| `SE_Deliverable_D1_Group_05.pdf` | D1 — Group Agreement |
-| `SE_Deliverable_D2_Group_05.pdf` | D2 — Requirements Elicitation (Sprint 1) |
-| `SE_Deliverable_D3_Group_05.pdf` | D3 — Specification |
-| `D4/SE_Deliverable_D4_Group_05.pdf` | D4 — Risk Assessment |
-| `d3/d3.md` | Source text for D3, including requirement IDs |
-| `D4/d4.md` | Source text for D4 |
+| `Deliverables/SE_Deliverable_D1_Group_05.pdf` | D1 — Group Agreement |
+| `Deliverables/SE_Deliverable_D2_Group_05.pdf` | D2 — Requirements Elicitation (Sprint 1) |
+| `Deliverables/SE_Deliverable_D3_Group_05.pdf` | D3 — Specification |
+| `Deliverables/SE_Deliverable_D4_Group_05.pdf` | D4 — Risk Assessment |
+| `Deliverables/SE_Deliverable_D5_Group_05.pdf` | D5 — Integration Plan |
+| `Deliverables/SE_Deliverable_D6_Group_05.pdf` | D6 — Testing |
+
+Editable Word copies for D3, D4 and D6 are in the same folder.
 
 ## Current status
 
@@ -75,7 +77,7 @@ src/
     cache.ts             versioned localStorage cache with validation
     apiClient.ts         optional REST calls, offline fallback, retry queue
   test/setup.ts          test environment setup
-D4/, d3/                 deliverable sources
+Deliverables/            final PDF deliverables and editable Word copies
 docs/CODE_GUIDE.md       module by module walkthrough
 ```
 
@@ -108,7 +110,7 @@ The tests inject ids and timestamps, so they do not depend on the real clock or 
 
 - [`docs/CODE_GUIDE.md`](docs/CODE_GUIDE.md) explains every module, its important functions, and why it works the way it does.
 - [`PHASES.md`](PHASES.md) is the implementation plan.
-- `d3/d3.md` holds the functional and non-functional requirements the code follows.
+- D3 in [`Deliverables/`](Deliverables) holds the functional and non-functional requirements the code follows.
 
 ## Known limitations
 
