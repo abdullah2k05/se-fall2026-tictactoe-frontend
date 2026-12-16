@@ -1,0 +1,5 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["bom1"],
+  "crons": [{ "path": "/api/v1/cron/tournaments", "schedule": "0 6 * * *" }]
+}
