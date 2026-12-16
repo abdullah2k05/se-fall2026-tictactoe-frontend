@@ -5,7 +5,7 @@ Frontend component for the Tic-Tac-Toe project, Software Engineering, Fall 2026.
 - Course: Software Engineering
 - Instructor: Prof. Shahid Manzoor
 - Group: 05
-- Team: Muhammad Abdullah (BSDSF24A020), Muhammad Umar Shafiq (BSDSF24A050), Musab Tahir (BSDSF24A015), Abdullah Rashid (BSDSF24A007), Muhammad Moawiz Siora (BSDSF24A036)
+- Team: Muhammad Abdullah (BSDSF24A020), Muhammad Umar Shafiq (BSDSF24A050), Musab Tahir (BSDSF24A015), Abdullah Rashid (BSDSF24A007), Muhammad Moawiz Sipra (BSDSF24A036)
 
 ## What the project is
 

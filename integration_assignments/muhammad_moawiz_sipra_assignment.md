@@ -2,7 +2,7 @@
 
 ## 1. Assigned member
 
-- **Name:** Muhammad Moawiz Siora
+- **Name:** Muhammad Moawiz Sipra
 - **Student ID:** BSDSF24A036
 - **Documented focus:** Testing and quality assurance, verification, backend/API concepts, debugging; FR-08 (Track Scores and Persist Results), FR-10 (Restore Session and Handle Offline State), NFR-PERF-03, NFR-PORT-01/02 in D3; QA role in D1.
 

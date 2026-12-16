@@ -27,7 +27,7 @@ Inspected from the repository:
 | Muhammad Umar Shafiq | BSDSF24A050 | UI/UX design, game board, buttons, status indicators, game states, visual style (D1); UI/UX/game states (D4) | FR-02, FR-04; NFR-USE-01/02, NFR-ACC-01 |
 | Musab Tahir | BSDSF24A015 | Technical design, rules engine, code review, integration-related tasks (D1/D3/D4) | FR-03, FR-05; NFR-MAIN-01/02/03 |
 | Abdullah Rashid | BSDSF24A007 | Implementation, debugging, Git/GitHub, testing support (D1/D3/D4) | FR-06, FR-07; NFR-REL-02/03, NFR-SEC-01 |
-| Muhammad Moawiz Siora | BSDSF24A036 | Testing and quality assurance, verification; backend/API concepts, debugging (D1/D4) | FR-08, FR-10; NFR-PERF-03, NFR-PORT-01/02 |
+| Muhammad Moawiz Sipra | BSDSF24A036 | Testing and quality assurance, verification; backend/API concepts, debugging (D1/D4) | FR-08, FR-10; NFR-PERF-03, NFR-PORT-01/02 |
 
 The four assignments below are for the four members other than the coordinator (Muhammad Abdullah), who will review, coordinate shared contracts, handle final wiring/deployment decisions, and verify the result.
 
@@ -170,7 +170,7 @@ _(Backend snapshot came from `https://github.com/Aneeq-uz-Zaman/SE-project`, REA
 | `integration_assignments/muhammad_umar_shafiq_assignment.md` | Muhammad Umar Shafiq | BSDSF24A050 | App shell, setup screen, routing, shared responsive UI foundation | `src/main.tsx`, `src/App.tsx`, `src/views/SetupView.tsx`, `src/components/layout/*`, `src/components/ui/*`, `src/styles.css`, tests |
 | `integration_assignments/musab_tahir_assignment.md` | Musab Tahir | BSDSF24A015 | Game screen: board, controls, AI turn orchestration, gameplay accessibility | `src/views/GameView.tsx`, `src/components/game/*`, tests |
 | `integration_assignments/abdullah_rashid_assignment.md` | Abdullah Rashid | BSDSF24A007 | History and Statistics screens with filters and cached-data states | `src/views/HistoryView.tsx`, `src/views/StatisticsView.tsx`, tests; uses `fetchHistory`, `domain/statistics` |
-| `integration_assignments/muhammad_moawiz_siora_assignment.md` | Muhammad Moawiz Siora | BSDSF24A036 | Backend compatibility layer, API/persistence hook/offline sync, verification | `src/services/apiClient.ts` + tests, `src/hooks/useGamePersistence.ts` + tests, `.env.example`, backend compatibility files/tests |
+| `integration_assignments/muhammad_moawiz_siora_assignment.md` | Muhammad Moawiz Sipra | BSDSF24A036 | Backend compatibility layer, API/persistence hook/offline sync, verification | `src/services/apiClient.ts` + tests, `src/hooks/useGamePersistence.ts` + tests, `.env.example`, backend compatibility files/tests |
 
 ### Assignment rationale / mapping to documented responsibilities
 
