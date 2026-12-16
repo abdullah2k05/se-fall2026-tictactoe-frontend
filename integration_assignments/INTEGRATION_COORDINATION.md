@@ -167,10 +167,10 @@ _(Backend snapshot came from `https://github.com/Aneeq-uz-Zaman/SE-project`, REA
 
 | File | Member | Student ID | Title | Primary files / area |
 | --- | --- | --- | --- | --- |
-| `integration_assignments/member_1_assignment.md` | Muhammad Umar Shafiq | BSDSF24A050 | App shell, setup screen, routing, shared responsive UI foundation | `src/main.tsx`, `src/App.tsx`, `src/views/SetupView.tsx`, `src/components/layout/*`, `src/components/ui/*`, `src/styles.css`, tests |
-| `integration_assignments/member_2_assignment.md` | Musab Tahir | BSDSF24A015 | Game screen: board, controls, AI turn orchestration, gameplay accessibility | `src/views/GameView.tsx`, `src/components/game/*`, tests |
-| `integration_assignments/member_3_assignment.md` | Abdullah Rashid | BSDSF24A007 | History and Statistics screens with filters and cached-data states | `src/views/HistoryView.tsx`, `src/views/StatisticsView.tsx`, tests; uses `fetchHistory`, `domain/statistics` |
-| `integration_assignments/member_4_assignment.md` | Muhammad Moawiz Siora | BSDSF24A036 | Backend compatibility layer, API/persistence hook/offline sync, verification | `src/services/apiClient.ts` + tests, `src/hooks/useGamePersistence.ts` + tests, `.env.example`, backend compatibility files/tests |
+| `integration_assignments/muhammad_umar_shafiq_assignment.md` | Muhammad Umar Shafiq | BSDSF24A050 | App shell, setup screen, routing, shared responsive UI foundation | `src/main.tsx`, `src/App.tsx`, `src/views/SetupView.tsx`, `src/components/layout/*`, `src/components/ui/*`, `src/styles.css`, tests |
+| `integration_assignments/musab_tahir_assignment.md` | Musab Tahir | BSDSF24A015 | Game screen: board, controls, AI turn orchestration, gameplay accessibility | `src/views/GameView.tsx`, `src/components/game/*`, tests |
+| `integration_assignments/abdullah_rashid_assignment.md` | Abdullah Rashid | BSDSF24A007 | History and Statistics screens with filters and cached-data states | `src/views/HistoryView.tsx`, `src/views/StatisticsView.tsx`, tests; uses `fetchHistory`, `domain/statistics` |
+| `integration_assignments/muhammad_moawiz_siora_assignment.md` | Muhammad Moawiz Siora | BSDSF24A036 | Backend compatibility layer, API/persistence hook/offline sync, verification | `src/services/apiClient.ts` + tests, `src/hooks/useGamePersistence.ts` + tests, `.env.example`, backend compatibility files/tests |
 
 ### Assignment rationale / mapping to documented responsibilities
 
