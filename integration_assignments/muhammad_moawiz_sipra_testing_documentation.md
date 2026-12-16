@@ -1,8 +1,8 @@
-# Testing Documentation and QA Assignment — Muhammad Moawiz Siora
+# Testing Documentation and QA Assignment — Muhammad Moawiz Sipra
 
 ## 1. Member and role
 
-- **Name:** Muhammad Moawiz Siora
+- **Name:** Muhammad Moawiz Sipra
 - **Student ID:** BSDSF24A036
 - **Documented role:** Testing, quality assurance, verification (D1, D3, D4)
 - **D3 requirements authored:** FR-08 (Track Scores and Persist Results), FR-10 (Restore Session and Handle Offline State), NFR-PERF-03, NFR-PORT-01, NFR-PORT-02
