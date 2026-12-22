@@ -33,6 +33,10 @@ function response(status: number, body: unknown) {
   };
 }
 
+function envelope(data: unknown) {
+  return { success: true, data };
+}
+
 const fetchMock = vi.fn();
 
 beforeEach(() => {
@@ -62,18 +66,27 @@ describe('submitGame', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('posts a record with an idempotency key', async () => {
-    fetchMock.mockResolvedValue(response(201, record()));
-    const result = await submitGame(record(), 'https://api.test');
+  it('posts a record to game-records with an idempotency key', async () => {
+    fetchMock.mockResolvedValue(response(201, envelope(record())));
+    const result = await submitGame(record({ pending: true }), 'https://api.test');
     expect(result).toMatchObject({ persisted: true, source: 'server' });
     expect(fetchMock).toHaveBeenCalledWith(
-      'https://api.test/games',
+      'https://api.test/game-records',
       expect.objectContaining({
         method: 'POST',
         headers: expect.objectContaining({ 'Idempotency-Key': 'r1' }),
       }),
     );
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    expect(body).not.toHaveProperty('pending');
     expect(readCache().data.history).toHaveLength(1);
+  });
+
+  it('unwraps a successful backend envelope', async () => {
+    fetchMock.mockResolvedValue(response(200, envelope(record({ id: 'saved' }))));
+    const result = await submitGame(record(), 'https://api.test');
+    expect(result.record.id).toBe('saved');
+    expect(result.persisted).toBe(true);
   });
 
   it('uses the submitted record when the server response is malformed', async () => {
@@ -87,6 +100,13 @@ describe('submitGame', () => {
     const result = await submitGame(record(), 'https://api.test');
     expect(result.persisted).toBe(true);
     expect(readCache().data.history).toHaveLength(1);
+  });
+
+  it('queues the record when the backend reports failure', async () => {
+    fetchMock.mockResolvedValue(response(400, { success: false, error: { code: 'VALIDATION_ERROR' } }));
+    const result = await submitGame(record(), 'https://api.test');
+    expect(result).toMatchObject({ persisted: false, source: 'cache' });
+    expect(readCache().data.pending).toHaveLength(1);
   });
 
   it('queues the record when the request fails', async () => {
@@ -116,19 +136,85 @@ describe('fetchHistory', () => {
     expect(result.records.find((item) => item.id === 'r2')?.pending).toBe(true);
   });
 
-  it('loads server history, skips malformed records and merges pending', async () => {
+  it('loads server history from the backend envelope, skips malformed records and merges pending', async () => {
     writeCache({ pending: [record({ id: 'pending', idempotencyKey: 'pending' })] });
-    fetchMock.mockResolvedValue(response(200, { games: [record(), { bad: true }] }));
+    fetchMock.mockResolvedValue(response(200, envelope({ records: [record(), { bad: true }] })));
     const result = await fetchHistory('https://api.test');
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://api.test/game-records',
+      expect.any(Object),
+    );
     expect(result.source).toBe('server');
     expect(result.complete).toBe(true);
     expect(result.records.map((item) => item.id).sort()).toEqual(['pending', 'r1']);
     expect(readCache().data.history).toHaveLength(1);
   });
 
+  it('skips varied malformed records', async () => {
+    const valid = record();
+    const pendingFlag = record({ id: 'pending-flag', idempotencyKey: 'pending-flag', pending: true });
+    fetchMock.mockResolvedValue(
+      response(200, envelope({ records: [
+        { ...valid, id: '' },
+        { ...valid, boardSize: 5 },
+        { ...valid, mode: 'online' },
+        { ...valid, result: 'loss' },
+        { ...valid, winner: 'Z' },
+        { ...valid, humanSymbol: 'Z' },
+        { ...valid, aiSymbol: 'Z' },
+        { ...valid, completedAt: 'not-a-date' },
+        { ...valid, moves: 'invalid' },
+        { ...valid, moves: [{ index: 99, row: 0, col: 0, symbol: 'X' }] },
+        { ...valid, id: 'fallback', idempotencyKey: undefined, pending: true },
+        pendingFlag,
+        valid,
+        record({ id: 'r2', idempotencyKey: 'r2' }),
+      ] })),
+    );
+    const result = await fetchHistory('https://api.test');
+    expect(result.records.map((item) => item.id).sort()).toEqual(['fallback', 'pending-flag', 'r1', 'r2']);
+    expect(result.records.find((item) => item.id === 'fallback')?.idempotencyKey).toBe('fallback');
+    expect(result.records.find((item) => item.id === 'pending-flag')?.pending).toBe(true);
+  });
+
+  it('accepts a games list inside the envelope', async () => {
+    fetchMock.mockResolvedValue(response(200, envelope({ games: [record()] })));
+    const result = await fetchHistory('https://api.test');
+    expect(result.source).toBe('server');
+    expect(result.records).toHaveLength(1);
+  });
+
   it('accepts a bare array payload', async () => {
     fetchMock.mockResolvedValue(response(200, [record()]));
     const result = await fetchHistory('https://api.test');
+    expect(result.records).toHaveLength(1);
+  });
+
+  it('treats a primitive payload as an empty history', async () => {
+    fetchMock.mockResolvedValue(response(200, 'unexpected'));
+    const result = await fetchHistory('https://api.test');
+    expect(result.source).toBe('server');
+    expect(result.records).toEqual([]);
+  });
+
+  it('works when AbortSignal.timeout is unavailable', async () => {
+    const original = globalThis.AbortSignal;
+    vi.stubGlobal('AbortSignal', undefined);
+    try {
+      fetchMock.mockResolvedValue(response(200, envelope({ records: [record()] })));
+      const result = await fetchHistory('https://api.test');
+      expect(result.records).toHaveLength(1);
+      expect(fetchMock.mock.calls[0][1].signal).toBeUndefined();
+    } finally {
+      vi.stubGlobal('AbortSignal', original);
+    }
+  });
+
+  it('falls back to cached history when the backend reports failure', async () => {
+    writeCache({ history: [record()] });
+    fetchMock.mockResolvedValue(response(400, { success: false, error: { code: 'VALIDATION_ERROR' } }));
+    const result = await fetchHistory('https://api.test');
+    expect(result).toMatchObject({ source: 'cache', complete: false });
     expect(result.records).toHaveLength(1);
   });
 
@@ -155,7 +241,7 @@ describe('flushPending', () => {
 
   it('submits queued records in order and clears them', async () => {
     writeCache({ pending: [record(), record({ id: 'r2', idempotencyKey: 'r2' })] });
-    fetchMock.mockResolvedValue(response(201, record()));
+    fetchMock.mockResolvedValue(response(201, envelope(record())));
     const result = await flushPending('https://api.test');
     expect(result).toEqual({ synced: 2, remaining: 0 });
     expect(readCache().data.pending).toHaveLength(0);

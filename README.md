@@ -55,7 +55,7 @@ The phase plan with the exit criteria for each phase is in [`PHASES.md`](PHASES.
 
 ```bash
 npm install        # only needed once
-npm test           # 88 unit tests
+npm test           # 103 unit tests
 npm run test:coverage
 npx tsc --noEmit   # type check, no output on success
 ```
@@ -76,6 +76,7 @@ src/
   services/
     cache.ts             versioned localStorage cache with validation
     apiClient.ts         optional REST calls, offline fallback, retry queue
+  hooks/useGamePersistence.ts  startup restore, session save, offline sync
   test/setup.ts          test environment setup
 Deliverables/            final PDF deliverables and editable Word copies
 docs/CODE_GUIDE.md       module by module walkthrough
@@ -94,15 +95,15 @@ The views that connect these pieces are the remaining work.
 
 ## Testing
 
-The suite has 88 tests and runs in about 3 seconds. Coverage is measured for `domain`, `ai`, `state` and `services`, with an 80% branch threshold.
+The suite has 103 tests and runs in about 8 seconds. Coverage is measured for `domain`, `ai`, `state` and `services`, with an 80% branch threshold.
 
 | Area | Branch coverage | Notes |
 | --- | --- | --- |
-| domain | 98.97% | rules has 100%, statistics 100% |
+| domain | 100% | rules has 100%, statistics 100% |
 | ai | 88.33% | win, block and performance budget cases |
 | state | 83.33% | transitions, invalid input, stale AI results |
-| services | 75.46% | cache corruption, malformed payloads, offline paths |
-| Total | 84.75% | threshold is global |
+| services | 81.71% | cache corruption, malformed payloads, offline paths |
+| Total | 87.46% | threshold is global |
 
 The tests inject ids and timestamps, so they do not depend on the real clock or randomness.
 

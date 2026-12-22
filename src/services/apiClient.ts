@@ -28,14 +28,39 @@ function requestTimeout(): AbortSignal | undefined {
     : undefined;
 }
 
+function unwrapEnvelope(payload: unknown): unknown {
+  if (payload && typeof payload === 'object' && !Array.isArray(payload)) {
+    const body = payload as Record<string, unknown>;
+    if (body.success === false) throw new Error('Backend request failed');
+    if (body.success === true) return body.data;
+  }
+  return payload;
+}
+
 function recordListFromPayload(payload: unknown): GameRecord[] {
-  const rawList = Array.isArray(payload)
-    ? payload
-    : payload && typeof payload === 'object'
-      ? ((payload as Record<string, unknown>).games ?? (payload as Record<string, unknown>).records)
+  const data = unwrapEnvelope(payload);
+  const rawList = Array.isArray(data)
+    ? data
+    : data && typeof data === 'object'
+      ? ((data as Record<string, unknown>).records ?? (data as Record<string, unknown>).games)
       : null;
   if (!Array.isArray(rawList)) return [];
   return rawList.map(parseRecord).filter((record): record is GameRecord => record !== null);
+}
+
+function recordBody(record: GameRecord): GameRecord {
+  return {
+    id: record.id,
+    idempotencyKey: record.idempotencyKey,
+    boardSize: record.boardSize,
+    mode: record.mode,
+    result: record.result,
+    winner: record.winner,
+    humanSymbol: record.humanSymbol,
+    aiSymbol: record.aiSymbol,
+    completedAt: record.completedAt,
+    moves: record.moves,
+  };
 }
 
 function localHistory(): GameRecord[] {
@@ -54,7 +79,7 @@ export async function fetchHistory(baseUrl: string = DEFAULT_API_BASE): Promise<
   }
 
   try {
-    const response = await fetch(`${baseUrl}/games`, {
+    const response = await fetch(`${baseUrl}/game-records`, {
       headers: { Accept: 'application/json' },
       signal: requestTimeout(),
     });
@@ -91,14 +116,14 @@ export async function submitGame(
   }
 
   try {
-    const response = await fetch(`${baseUrl}/games`, {
+    const response = await fetch(`${baseUrl}/game-records`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',
         'Idempotency-Key': record.idempotencyKey,
       },
-      body: JSON.stringify(record),
+      body: JSON.stringify(recordBody(record)),
       signal: requestTimeout(),
     });
     if (response.status === 409) {
@@ -111,8 +136,8 @@ export async function submitGame(
     if (response.status !== 200 && response.status !== 201) {
       throw new Error(`Submit failed with ${response.status}`);
     }
-    const parsed = await response.json().catch(() => null);
-    const saved = parseRecord(parsed) ?? stored;
+    const payload = await response.json().catch(() => null);
+    const saved = parseRecord(unwrapEnvelope(payload)) ?? stored;
     const normalized = { ...saved, pending: false };
     writeCache({
       history: upsertRecord(cache.history, normalized),
