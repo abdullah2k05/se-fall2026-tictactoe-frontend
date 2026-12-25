@@ -1,0 +1,25 @@
+.controls {
+  justify-content: center;
+}
+
+.confirm {
+  max-width: 380px;
+  margin: 0.75rem auto 0;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--warn-border);
+  border-radius: 8px;
+  background: var(--warn-bg);
+  text-align: center;
+}
+
+.question {
+  margin: 0 0 0.6rem;
+  font-weight: 600;
+}
+
+.confirmActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+}

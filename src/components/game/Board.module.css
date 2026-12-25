@@ -1,0 +1,30 @@
+.cell {
+  position: relative;
+  min-width: 0;
+  padding: 0;
+}
+
+.cell[aria-disabled='true'] {
+  cursor: not-allowed;
+}
+
+/* Cancels the shared hover highlight, which only skips natively disabled cells. */
+.cell[aria-disabled='true']:hover:not(:disabled):not([data-winning]) {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.cell[data-winning='true'],
+.cell[data-winning='true']:hover:not(:disabled) {
+  background: var(--win-bg);
+  border: 4px double var(--win-border);
+}
+
+.winMark {
+  position: absolute;
+  top: 0.2rem;
+  right: 0.3rem;
+  font-size: 0.8rem;
+  line-height: 1;
+  color: var(--win-border);
+}
