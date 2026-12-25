@@ -1,0 +1,33 @@
+.strip {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+  text-align: center;
+}
+
+.caption {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.scores {
+  display: flex;
+  justify-content: center;
+  gap: 2rem;
+  margin: 0.25rem 0;
+}
+
+.score {
+  display: flex;
+  flex-direction: column;
+}
+
+.score dt {
+  font-size: 0.8125rem;
+}
+
+.score dd {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
