@@ -9,7 +9,8 @@ It works with or without the backend. If the backend is not running, skip the pa
 1. On the demo laptop: `git checkout main && git pull`.
 2. `npm install`, then `npm test`. It should say **157 passed**.
 3. Decide the mode:
-   - **With backend:** fill `backend/.env.local` and the root `.env.local` (see README, "Running with the backend"). Start `npm run dev` in `backend/`, then in the root.
+   - **Live site (easiest):** open https://tictactoe.mabdullah.top. It already talks to the deployed backend and MongoDB. Check https://tictactoe-api.mabdullah.top/api/v1/health says `"database":"connected"`. Skip steps 4 and the local `npm run dev`. In step 6 use `curl https://tictactoe-api.mabdullah.top/api/v1/game-records/stats`.
+   - **Local with backend:** fill `backend/.env.local` and the root `.env.local` (see README, "Running with the backend"). Start `npm run dev` in `backend/`, then in the root.
    - **Local-only:** no `.env.local` in the root. Just `npm run dev`.
 4. Open http://localhost:5173 in Chrome. Open DevTools and leave it on the Network tab.
 5. Clear old data so the numbers are clean: DevTools → Application → Local Storage → clear. Refresh.
@@ -87,5 +88,6 @@ All rules live in `src/domain/rules.ts`. The screens only send actions to the re
 
 ## If something goes wrong during the demo
 
+- Live site's backend shows `"database":"error"`: check Atlas Network Access still has `0.0.0.0/0`. The game itself keeps working and queues saves.
 - Backend fails to start or MongoDB doesn't connect: remove `VITE_API_URL` from the root `.env.local`, restart `npm run dev`, and continue in local-only mode. Show Moawiz's live integration report as the evidence.
 - Page looks stuck: clear Local Storage and refresh. A corrupt cache is reset with a notice, which is also a feature you can show.

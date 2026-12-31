@@ -18,6 +18,13 @@ The backend is optional:
 
 We kept the code simple on purpose. Each module has one job, functions are small, and the tests follow the behaviours written in D3. Any member should be able to open a file and explain it.
 
+## Live demo
+
+- **Game:** https://tictactoe.mabdullah.top
+- **Backend API:** https://tictactoe-api.mabdullah.top/api/v1 (try `/health` or `/game-records`)
+
+Both are deployed on Vercel from this repository's `main` branch, so every push to `main` redeploys them. See "Deployment" below.
+
 ## Deliverables
 
 | File | Description |
@@ -108,6 +115,21 @@ Quick check that the backend is up:
 curl http://localhost:3000/api/v1/health
 curl http://localhost:3000/api/v1/game-records
 ```
+
+## Deployment
+
+There are two Vercel projects, both linked to this repository:
+
+| Project | Root directory | Domain | Environment variables |
+| --- | --- | --- | --- |
+| `tictactoe` (frontend, Vite) | `.` | `tictactoe.mabdullah.top` | `VITE_API_URL=https://tictactoe-api.mabdullah.top/api/v1` |
+| `tictactoe-api` (backend, Next.js) | `backend` | `tictactoe-api.mabdullah.top` | `MONGODB_URI`, `MONGODB_DB=tictactoe_prod`, `APP_ENV=production`, `SESSION_SECRET`, `CORS_ORIGIN=https://tictactoe.mabdullah.top` |
+
+Things to know:
+
+- `VITE_API_URL` is baked into the frontend when it builds. If you change it, redeploy the frontend.
+- The backend only accepts game saves from the address in `CORS_ORIGIN`. Vercel preview links will show "Pending sync". Use the real domain for the demo.
+- MongoDB Atlas must allow `0.0.0.0/0` under Network Access, because Vercel's servers don't have fixed IPs.
 
 ## Project layout
 
