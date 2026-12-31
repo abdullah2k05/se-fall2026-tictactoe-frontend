@@ -30,6 +30,7 @@ function hashForRoute(route: AppRoute): string {
 export function App(): React.ReactElement {
   const [state, dispatch] = useReducer(gameReducer, initialGameState);
   const persistence = useGamePersistence(state, dispatch);
+  const [playerNames, setPlayerNames] = useState<Record<Symbol, string>>({ X: '', O: '' });
   const [route, setRoute] = useState<AppRoute>(() =>
     typeof window !== 'undefined' ? parseHashRoute(window.location.hash) : 'setup',
   );
@@ -90,8 +91,11 @@ export function App(): React.ReactElement {
     );
   }
 
+  const activeTurn =
+    route === 'game' && state.session?.status === 'ACTIVE' ? state.session.activeSymbol : undefined;
+
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-turn={activeTurn}>
       <AppHeader
         route={route}
         hasSession={Boolean(state.session)}
@@ -115,10 +119,14 @@ export function App(): React.ReactElement {
             onStart={handleStart}
             onOpenHistory={() => navigate('history')}
             onOpenStatistics={() => navigate('statistics')}
+            playerNames={playerNames}
+            onRenamePlayers={setPlayerNames}
           />
         )}
 
-        {route === 'game' && <GameView state={state} dispatch={dispatch} />}
+        {route === 'game' && (
+          <GameView state={state} dispatch={dispatch} playerNames={playerNames} />
+        )}
         {route === 'history' && <HistoryView onBack={() => navigate('setup')} />}
         {route === 'statistics' && <StatisticsView onBack={() => navigate('setup')} />}
       </main>

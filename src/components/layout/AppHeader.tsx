@@ -23,7 +23,12 @@ export function AppHeader({
   return (
     <header className="app-header">
       <div className="header-inner">
-        <h1 className="brand-title">Tic-Tac-Toe</h1>
+        <h1 className="brand-title">
+          <span className="brand-mark" aria-hidden="true">
+            XO
+          </span>
+          <span>Tic-Tac-Toe</span>
+        </h1>
 
         <nav className="nav-links" aria-label="Primary navigation">
           <button

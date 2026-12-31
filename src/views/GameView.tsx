@@ -6,13 +6,14 @@ import { GameStatus } from '../components/game/GameStatus';
 import { ScoreStrip } from '../components/game/ScoreStrip';
 import { isFinished } from '../components/game/labels';
 import { Notice } from '../components/ui/Notice';
-import type { Session } from '../domain/types';
+import type { Session, Symbol } from '../domain/types';
 import type { GameAction, GameState } from '../state/gameReducer';
 import styles from './GameView.module.css';
 
 export interface GameViewProps {
   state: GameState;
   dispatch: Dispatch<GameAction>;
+  playerNames?: Partial<Record<Symbol, string>>;
 }
 
 /** Short pause before the search so "AI is thinking" is painted and can be read. */
@@ -45,7 +46,7 @@ function useAiTurn(session: Session | null, aiToken: number, dispatch: Dispatch<
 }
 
 /** Playable game screen. Renders reducer state and dispatches actions; it holds no game rules. */
-export function GameView({ state, dispatch }: GameViewProps): React.ReactElement {
+export function GameView({ state, dispatch, playerNames }: GameViewProps): React.ReactElement {
   const { config, session, aiToken, notice } = state;
   const aiStuck = useAiTurn(session, aiToken, dispatch);
 
@@ -82,7 +83,7 @@ export function GameView({ state, dispatch }: GameViewProps): React.ReactElement
 
   return (
     <section className={`card ${styles.game}`} aria-label="Game">
-      <GameStatus session={session} aiThinking={aiThinking} />
+      <GameStatus session={session} aiThinking={aiThinking} playerNames={playerNames} />
       <Board
         board={session.board}
         boardSize={session.boardSize}

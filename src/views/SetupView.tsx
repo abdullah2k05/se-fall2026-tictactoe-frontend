@@ -23,6 +23,8 @@ export interface SetupViewProps {
   onStart: (firstSymbol: Symbol) => void;
   onOpenHistory: () => void;
   onOpenStatistics: () => void;
+  playerNames?: Record<Symbol, string>;
+  onRenamePlayers?: (names: Record<Symbol, string>) => void;
 }
 
 function isValidConfig(config: GameConfig): boolean {
@@ -40,6 +42,8 @@ export function SetupView({
   onStart,
   onOpenHistory,
   onOpenStatistics,
+  playerNames = { X: '', O: '' },
+  onRenamePlayers,
 }: SetupViewProps): React.ReactElement {
   const [validationMessage, setValidationMessage] = useState<string | null>(null);
 
@@ -184,6 +188,44 @@ export function SetupView({
             <p className="muted">
               Two players share this device. First turn is chosen randomly.
             </p>
+          )}
+
+          {onRenamePlayers && (
+            <fieldset className="option-group" disabled={hasActiveSession} style={{ marginTop: '0.75rem' }}>
+              <legend>Player Names (Optional)</legend>
+              <div className="player-names-row">
+                {(safeMode === 'friend' || safeSymbol === 'X') && (
+                  <label className="filter-field">
+                    <span>Player X</span>
+                    <input
+                      type="text"
+                      maxLength={20}
+                      placeholder="Player X"
+                      value={playerNames.X}
+                      disabled={hasActiveSession}
+                      onChange={(event) =>
+                        onRenamePlayers({ ...playerNames, X: event.target.value })
+                      }
+                    />
+                  </label>
+                )}
+                {(safeMode === 'friend' || safeSymbol === 'O') && (
+                  <label className="filter-field">
+                    <span>Player O</span>
+                    <input
+                      type="text"
+                      maxLength={20}
+                      placeholder="Player O"
+                      value={playerNames.O}
+                      disabled={hasActiveSession}
+                      onChange={(event) =>
+                        onRenamePlayers({ ...playerNames, O: event.target.value })
+                      }
+                    />
+                  </label>
+                )}
+              </div>
+            </fieldset>
           )}
 
           <div

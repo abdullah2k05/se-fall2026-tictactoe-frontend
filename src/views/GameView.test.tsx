@@ -146,7 +146,8 @@ describe('GameView results', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Player X wins!');
     expect(screen.getByRole('status')).toHaveTextContent('row 1 column 1, row 1 column 2, row 1 column 3');
     expect(screen.getAllByRole('button', { name: /winning line/ })).toEqual(cells().slice(0, 3));
-    expect(cells()[0]).toHaveTextContent('★');
+    expect(cells()[0]).toHaveAttribute('data-winning', 'true');
+    expect(screen.getByTestId('winning-strike')).toBeInTheDocument();
 
     const finished = current.state.session;
     await user.click(cells()[8]);
