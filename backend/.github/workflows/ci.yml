@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main, production]
+  push:
+    branches: [main, production]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: Lint, typecheck, test & build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test:coverage
+      - run: npm run build
+
+  # Only `main` may be merged into `production` (release flow: feature -> main -> production).
+  release-source:
+    name: Production PR source check
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ensure PRs into production come from main
+        if: github.base_ref == 'production' && github.head_ref != 'main'
+        run: |
+          echo "::error::Pull requests into 'production' must come from 'main' (got '${{ github.head_ref }}')."
+          exit 1
+      - run: echo "Source branch OK"

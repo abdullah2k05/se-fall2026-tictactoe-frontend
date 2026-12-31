@@ -156,4 +156,17 @@ describe('useGamePersistence', () => {
     await waitFor(() => expect(result.current.lastError).toBe('Could not sync game data.'));
     expect(result.current.lastError).not.toContain('secret');
   });
+
+  it('retries pending records automatically when the backend recovers', async () => {
+    writeCache({ pending: [record({ id: 'p1', idempotencyKey: 'p1' })] });
+    flushPendingMock.mockResolvedValueOnce({ synced: 0, remaining: 1 });
+    flushPendingMock.mockImplementationOnce(async () => {
+      writeCache({ pending: [] });
+      return { synced: 1, remaining: 0 };
+    });
+    const { result } = renderHook(() => useGamePersistence(state(), vi.fn()));
+    await waitFor(() => expect(result.current.pendingCount).toBe(1));
+    await waitFor(() => expect(result.current.pendingCount).toBe(0), { timeout: 4000 });
+    expect(flushPendingMock).toHaveBeenCalledTimes(2);
+  }, 10000);
 });

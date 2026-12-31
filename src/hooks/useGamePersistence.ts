@@ -13,6 +13,7 @@ export interface PersistenceStatus {
 }
 
 const SYNC_ERROR = 'Could not sync game data.';
+const SYNC_RETRY_MS = 2000;
 
 function queuedCount(): number {
   return readCache().data.pending.length;
@@ -98,6 +99,14 @@ export function useGamePersistence(
     };
     void submit();
   }, [baseUrl, state.lastCompleted]);
+
+  useEffect(() => {
+    if (!ready || !activeRef.current || count === 0) return;
+    const timer = window.setInterval(() => {
+      void sync();
+    }, SYNC_RETRY_MS);
+    return () => window.clearInterval(timer);
+  }, [ready, count, sync]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
