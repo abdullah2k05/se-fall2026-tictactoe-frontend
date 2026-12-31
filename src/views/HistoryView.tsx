@@ -1,26 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { filterRecords } from '../domain/statistics';
-import type { BoardSize, GameMode, GameRecord, HistoryResult } from '../domain/types';
-import { fetchHistory } from '../services/apiClient';
+import type { BoardSize, GameMode } from '../domain/types';
+import { useHistory } from '../hooks/useHistory';
 
 export interface HistoryViewProps {
   onBack: () => void;
-}
-
-function isRenderableRecord(record: GameRecord): boolean {
-  return (
-    typeof record === 'object' &&
-    record !== null &&
-    typeof record.id === 'string' &&
-    record.id.length > 0 &&
-    (record.boardSize === 3 || record.boardSize === 4) &&
-    (record.mode === 'friend' || record.mode === 'ai') &&
-    (record.result === 'win' || record.result === 'draw') &&
-    (record.winner === null || record.winner === 'X' || record.winner === 'O') &&
-    (record.humanSymbol === 'X' || record.humanSymbol === 'O') &&
-    typeof record.completedAt === 'string' &&
-    Number.isFinite(Date.parse(record.completedAt))
-  );
+  /** Changes when saved history may have changed in the background (the App passes the pending count). */
+  refreshKey?: number;
 }
 
 function readableDate(value: string): string {
@@ -28,39 +14,10 @@ function readableDate(value: string): string {
 }
 
 /** Displays completed games, including records that are still queued for sync. */
-export function HistoryView({ onBack }: HistoryViewProps): React.ReactElement {
-  const [result, setResult] = useState<HistoryResult | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+export function HistoryView({ onBack, refreshKey }: HistoryViewProps): React.ReactElement {
+  const { result, records, loading, error, refresh } = useHistory('Unable to load game history.', refreshKey);
   const [mode, setMode] = useState<GameMode | 'all'>('all');
   const [boardSize, setBoardSize] = useState<BoardSize | 'all'>('all');
-  const [requestNumber, setRequestNumber] = useState(0);
-
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError(null);
-    void fetchHistory()
-      .then((history) => {
-        if (active) setResult(history);
-      })
-      .catch((reason: unknown) => {
-        if (active) {
-          setError(reason instanceof Error ? reason.message : 'Unable to load game history.');
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [requestNumber]);
-
-  const refresh = () => setRequestNumber((current) => current + 1);
-  const records = result && Array.isArray(result.records)
-    ? result.records.filter(isRenderableRecord)
-    : [];
   const sortedRecords = [...records].sort(
     (first, second) => Date.parse(second.completedAt) - Date.parse(first.completedAt),
   );

@@ -127,8 +127,12 @@ export function App(): React.ReactElement {
         {route === 'game' && (
           <GameView state={state} dispatch={dispatch} playerNames={playerNames} />
         )}
-        {route === 'history' && <HistoryView onBack={() => navigate('setup')} />}
-        {route === 'statistics' && <StatisticsView onBack={() => navigate('setup')} />}
+        {route === 'history' && (
+          <HistoryView onBack={() => navigate('setup')} refreshKey={persistence.pendingCount} />
+        )}
+        {route === 'statistics' && (
+          <StatisticsView onBack={() => navigate('setup')} refreshKey={persistence.pendingCount} />
+        )}
       </main>
     </div>
   );

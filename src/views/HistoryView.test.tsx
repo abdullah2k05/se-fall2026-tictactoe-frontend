@@ -130,4 +130,26 @@ describe('HistoryView', () => {
     await user.click(screen.getByRole('button', { name: 'Back to Setup' }));
     await waitFor(() => expect(onBack).toHaveBeenCalledTimes(1));
   });
+  it('reloads quietly when the pending count changes, so a synced game loses its badge', async () => {
+    vi.mocked(fetchHistory)
+      .mockResolvedValueOnce(history([record('queued', { pending: true })], { source: 'cache', complete: false }))
+      .mockResolvedValueOnce(history([record('queued')]));
+
+    const { rerender } = render(<HistoryView onBack={vi.fn()} refreshKey={1} />);
+    expect(await screen.findByText('Pending sync')).toBeInTheDocument();
+
+    rerender(<HistoryView onBack={vi.fn()} refreshKey={0} />);
+    await waitFor(() => expect(screen.queryByText('Pending sync')).not.toBeInTheDocument());
+    expect(screen.queryByText('Loading history…')).not.toBeInTheDocument();
+    expect(screen.queryByText('Showing locally cached history.')).not.toBeInTheDocument();
+    expect(fetchHistory).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not reload when re-rendered with the same refresh key', async () => {
+    vi.mocked(fetchHistory).mockResolvedValue(history([record('one')]));
+    const { rerender } = render(<HistoryView onBack={vi.fn()} refreshKey={0} />);
+    expect(await screen.findByRole('list', { name: 'Completed games' })).toBeInTheDocument();
+    rerender(<HistoryView onBack={vi.fn()} refreshKey={0} />);
+    expect(fetchHistory).toHaveBeenCalledTimes(1);
+  });
 });

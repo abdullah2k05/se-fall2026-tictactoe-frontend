@@ -1,60 +1,19 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { computeStatistics, filterRecords, formatWinRate } from '../domain/statistics';
-import type { BoardSize, GameMode, GameRecord, HistoryResult } from '../domain/types';
-import { fetchHistory } from '../services/apiClient';
+import type { BoardSize, GameMode } from '../domain/types';
+import { useHistory } from '../hooks/useHistory';
 
 export interface StatisticsViewProps {
   onBack: () => void;
-}
-
-function isRenderableRecord(record: GameRecord): boolean {
-  return (
-    typeof record === 'object' &&
-    record !== null &&
-    typeof record.id === 'string' &&
-    record.id.length > 0 &&
-    (record.boardSize === 3 || record.boardSize === 4) &&
-    (record.mode === 'friend' || record.mode === 'ai') &&
-    (record.result === 'win' || record.result === 'draw') &&
-    (record.winner === null || record.winner === 'X' || record.winner === 'O') &&
-    (record.humanSymbol === 'X' || record.humanSymbol === 'O')
-  );
+  /** Changes when saved history may have changed in the background (the App passes the pending count). */
+  refreshKey?: number;
 }
 
 /** Summarizes the validated history returned by the API client. */
-export function StatisticsView({ onBack }: StatisticsViewProps): React.ReactElement {
-  const [result, setResult] = useState<HistoryResult | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+export function StatisticsView({ onBack, refreshKey }: StatisticsViewProps): React.ReactElement {
+  const { result, records, loading, error, refresh } = useHistory('Unable to load statistics.', refreshKey);
   const [mode, setMode] = useState<GameMode | 'all'>('all');
   const [boardSize, setBoardSize] = useState<BoardSize | 'all'>('all');
-  const [requestNumber, setRequestNumber] = useState(0);
-
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError(null);
-    void fetchHistory()
-      .then((history) => {
-        if (active) setResult(history);
-      })
-      .catch((reason: unknown) => {
-        if (active) {
-          setError(reason instanceof Error ? reason.message : 'Unable to load statistics.');
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [requestNumber]);
-
-  const refresh = () => setRequestNumber((current) => current + 1);
-  const records = result && Array.isArray(result.records)
-    ? result.records.filter(isRenderableRecord)
-    : [];
   const visibleRecords = filterRecords(records, { mode, boardSize });
   const stats = computeStatistics(visibleRecords);
   const isIncomplete = result !== null && (!result.complete || result.source !== 'server');
