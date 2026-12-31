@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+/*
+ * Paper and ink: a warm off-white page, near-black text, thin rules, and one colour per mark.
+ * Every colour is a variable so dark mode only swaps the values.
+ */
+:root {
+  --paper: #f6f4ef;
+  --surface: #fffefb;
+  --tint: #eeebe4;
+  --ink: #1b1a17;
+  --muted: #6d6a62;
+  --line: #e2ded4;
+  --line-strong: #c8c3b7;
+  --x: #2c58cf;
+  --o: #d4452a;
+  --ok: #2c7a4b;
+  --bad: #b5341f;
+  --warn: #946200;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #151513;
+    --surface: #1c1c19;
+    --tint: #262622;
+    --ink: #ecebe5;
+    --muted: #9b988f;
+    --line: #2f2e2a;
+    --line-strong: #46443e;
+    --x: #82a2ff;
+    --o: #ff7f62;
+    --ok: #6fc394;
+    --bad: #ff8068;
+    --warn: #e2b553;
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-tint: var(--tint);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-x: var(--x);
+  --color-o: var(--o);
+  --color-ok: var(--ok);
+  --color-bad: var(--bad);
+  --color-warn: var(--warn);
+  /* Old names still used by a few class strings. */
+  --color-background: var(--paper);
+  --color-foreground: var(--ink);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  color-scheme: light dark;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--x) 22%, transparent);
+}
+
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+/* Marks are drawn, not typed: a short stroke animation when one appears. */
+@keyframes draw-stroke {
+  from {
+    stroke-dashoffset: var(--len);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.mark-stroke {
+  stroke-dasharray: var(--len);
+  animation: draw-stroke 220ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mark-stroke {
+    animation: none;
+  }
+}
