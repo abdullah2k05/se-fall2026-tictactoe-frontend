@@ -1,6 +1,6 @@
 import { StrictMode, type ReactNode } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameRecord, Session } from '../domain/types';
 import {
   browserOnline,
@@ -169,4 +169,85 @@ describe('useGamePersistence', () => {
     await waitFor(() => expect(result.current.pendingCount).toBe(0), { timeout: 4000 });
     expect(flushPendingMock).toHaveBeenCalledTimes(2);
   }, 10000);
+
+  describe('retry timing', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    async function mountWithStuckRecord() {
+      writeCache({ pending: [record({ id: 'p1', idempotencyKey: 'p1' })] });
+      flushPendingMock.mockResolvedValue({ synced: 0, remaining: 1 });
+      const view = renderHook(() => useGamePersistence(state(), vi.fn()));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(flushPendingMock).toHaveBeenCalledTimes(1); // startup sync
+      return view;
+    }
+
+    it('backs off between retries while the backend stays down', async () => {
+      await mountWithStuckRecord();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2000);
+      });
+      expect(flushPendingMock).toHaveBeenCalledTimes(2);
+
+      // Next try is 4 s later, not 2 s.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2000);
+      });
+      expect(flushPendingMock).toHaveBeenCalledTimes(2);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2000);
+      });
+      expect(flushPendingMock).toHaveBeenCalledTimes(3);
+
+      // The delay is capped at 30 s.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(8000 + 16000 + 30000);
+      });
+      expect(flushPendingMock).toHaveBeenCalledTimes(6);
+    });
+
+    it('does not retry while the browser is offline', async () => {
+      await mountWithStuckRecord();
+      browserOnlineMock.mockReturnValue(false);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(60000);
+      });
+      expect(flushPendingMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('never runs two syncs at the same time', async () => {
+      await mountWithStuckRecord();
+      let finish: (value: { synced: number; remaining: number }) => void = () => {};
+      flushPendingMock.mockImplementationOnce(
+        () => new Promise((resolve) => {
+          finish = resolve;
+        }),
+      );
+
+      // The retry starts a slow flush; an `online` event during it must not start another.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2000);
+      });
+      expect(flushPendingMock).toHaveBeenCalledTimes(2);
+      await act(async () => {
+        window.dispatchEvent(new Event('online'));
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(flushPendingMock).toHaveBeenCalledTimes(2);
+
+      await act(async () => {
+        finish({ synced: 0, remaining: 1 });
+        await vi.advanceTimersByTimeAsync(0);
+      });
+    });
+  });
 });
