@@ -1,6 +1,6 @@
 # Code Guide — Tic-Tac-Toe Frontend
 
-This guide walks through every module in `src/`. It explains what the module does, which functions matter, and why it is built this way. Read it together with `d3/d3.md`, which holds the requirements the code follows.
+This guide walks through every module in `src/`. It explains what the module does, which functions matter, and why it is built this way. Read it together with D3 (`Deliverables/SE_Deliverable_D3_Group_05.pdf`), which holds the requirements the code follows.
 
 The goal is simple: after reading this, any member should be able to open a file, explain its job to someone else, and answer questions about it.
 
@@ -13,9 +13,12 @@ domain/    game model and rules, no React, no browser APIs
 ai/        move computation, reads the board and returns an index
 state/     one reducer that owns every state transition
 services/  storage and network, the only place that touches localStorage or fetch
+hooks/     React glue: persistence (save, send, sync) and loading history for the screens
+views/     the four screens: Setup, Game, History, Statistics
+components/ small pieces the screens are built from (header, board, controls, notices)
 ```
 
-Rules are never duplicated in the views. A view will only render state and dispatch actions. This keeps the game logic testable in Node and keeps fixes in one place, which is NFR-MAIN-01.
+Rules are never duplicated in the views. A view only renders state and dispatches actions. This keeps the game logic testable in Node and keeps fixes in one place, which is NFR-MAIN-01.
 
 ## 1. Domain types — `src/domain/types.ts`
 
@@ -165,19 +168,21 @@ The cache is the reason the game survives a refresh and works offline, which cov
 
 ## 6. API client — `src/services/apiClient.ts`
 
-The backend is optional. The base URL comes from `VITE_API_URL`; if it is empty, the client never calls `fetch` and everything goes to the cache. That keeps the project runnable with no server at all, which is what the D3 scope says.
+The backend is optional. The base URL comes from `VITE_API_URL` (for example `http://localhost:3000/api/v1`); if it is empty, the client never calls `fetch` and everything goes to the cache. That keeps the project runnable with no server at all, which is what the D3 scope says.
 
 | Function | Behaviour |
 | --- | --- |
 | `isBackendConfigured(base)` | true when a base URL exists |
-| `fetchHistory(base)` | `GET /games`, returns records plus where they came from |
-| `submitGame(record, base)` | `POST /games` with an `Idempotency-Key` |
+| `fetchHistory(base)` | `GET /game-records`, returns records plus where they came from |
+| `submitGame(record, base)` | `POST /game-records` with an `Idempotency-Key` |
 | `flushPending(base)` | resends queued records in order |
 | `browserOnline()` | `navigator.onLine`, true when unavailable |
 
 `fetchHistory` returns a `source` of `server`, `cache` or `local`, and a `complete` flag. The history view will show a cached-data label when `complete` is false, so the player knows the list may be behind. Records still in the queue are merged in and marked `pending`, so a finished game never disappears from the list while it waits to be sent.
 
-`submitGame` sends the record with its idempotency key. A `409` means the server already has this game, which counts as success and removes it from the queue. Any other non-2xx status or a network error puts the record in `pending` and returns `persisted: false`. The session is already saved in the cache, so a backend failure never loses a game or blocks play, which is NFR-REL-01.
+The backend wraps every answer as `{ success, data }`. The client unwraps it, and for lists it accepts `data.records`, `data.games` or a plain array.
+
+`submitGame` sends the record with its idempotency key. Our backend route answers `201` for a new game and `200` for a repeat. A `409` from another server also means the server already has this game, which counts as success and removes it from the queue. Any other non-2xx status or a network error puts the record in `pending` and returns `persisted: false`. The session is already saved in the cache, so a backend failure never loses a game or blocks play, which is NFR-REL-01.
 
 Requests use a 5 second timeout through `AbortSignal.timeout`. `flushPending` stops at the first failure instead of hammering a server that is down, leaving the rest queued for the next attempt.
 
@@ -205,26 +210,55 @@ Friend mode, human turn:
 4. `applyMoveToBoard` returns a new board, `buildMove` records the move, and `evaluateBoard` checks the result.
 5. The reducer sets the next symbol, or sets `WON`/`DRAW` with the winning line.
 6. On completion, `withRecord` creates the `GameRecord` once and sets `resultRecorded`.
-7. The view saves the session to the cache and submits the record through the API client.
-8. The history and statistics screens read the cache and recompute their numbers.
+7. `useGamePersistence` sees the new session and saves it to the cache. It sees the new `lastCompleted` record and sends it once through `submitGame`.
+8. The History and Statistics screens load records through `fetchHistory` and recompute their numbers with `domain/statistics`.
 
 AI mode adds two steps between 5 and 6: dispatch `beginAiTurn` with the current token, call `computeMove`, then dispatch `completeAiTurn` with the same token.
 
-## 9. Requirements covered so far
+## 8a. Hooks — `src/hooks/`
+
+**`useGamePersistence(state, dispatch)`** is called once, in `App.tsx`. It is the only place that saves or sends anything.
+
+- On mount it reads the cache once. If the cache was corrupt it reports `cacheReset`. If there is an unfinished game it dispatches `restore`.
+- After every session change it writes the session to the cache.
+- When `lastCompleted` changes it calls `submitGame` once per record id. A `Set` of ids sent so far stops React StrictMode's double effects from sending twice.
+- When the browser fires `online`, it flushes the pending queue.
+- If records are still pending, it retries on a timer: 2 s, then 4 s, 8 s, and so on up to 30 s. It skips the retry while the browser is offline. This covers the case where the network is fine but the backend was down, because no `online` event fires then.
+- Only one sync runs at a time. A second call joins the one that is running. Without this, a 5 s request timeout and a 2 s retry would stack requests on top of each other.
+
+It returns `ready`, `online`, `syncing`, `cacheReset`, `pendingCount` and `lastError`. The header and setup screen show them.
+
+**`useHistory(errorMessage, refreshKey)`** loads history for the History and Statistics screens, and handles loading, error and retry. When `refreshKey` changes (the App passes the pending count), it loads again quietly, without a loading message. That is how a "Pending sync" badge disappears by itself once the game is sent.
+
+## 8b. Views and components
+
+| File | Job |
+| --- | --- |
+| `App.tsx` | hash routing (`#/`, `#/game`, `#/history`, `#/statistics`), header, calls `useGamePersistence` |
+| `views/SetupView.tsx` | mode, board size and symbol, live board preview, disabled while a game is active |
+| `views/GameView.tsx` | runs the AI turn with `beginAiTurn` / `computeMove` / `completeAiTurn`, shows notices |
+| `components/game/Board.tsx` | one real `<button>` per cell, with labels like "Row 1, column 2, X, winning line" |
+| `components/game/GameControls.tsx` | Restart / Cancel with inline confirmation (Escape closes it), New Game after the end |
+| `components/game/GameStatus.tsx` | whose turn it is and the result, in text, not only colour |
+| `components/game/ScoreStrip.tsx` | wins and draws for the current mode and board size, from history |
+| `views/HistoryView.tsx` | newest first, mode and size filters, pending and cached labels |
+| `views/StatisticsView.tsx` | played, wins, losses, draws, win rate, per symbol, marked when data is cached |
+
+## 9. Requirements covered
 
 | Requirement | Where it is handled | State |
 | --- | --- | --- |
-| FR-01 configure and start | `configure`, `start`, `createSession` | logic done, view pending |
-| FR-02 make a move | `isLegalMove`, `applyMove`, reducer `move` | logic done, view pending |
+| FR-01 configure and start | `configure`, `start`, `createSession` | done |
+| FR-02 make a move | `isLegalMove`, `applyMove`, reducer `move` | done |
 | FR-03 win or draw | `evaluateBoard`, `findWinningLine` | done |
-| FR-04 restart, cancel, new game | reducer actions | logic done, view pending |
-| FR-05 AI move | `computeMove`, `beginAiTurn`, `completeAiTurn` | logic done, view pending |
-| FR-06 history | `fetchHistory`, `filterRecords`, cache | logic done, view pending |
-| FR-07 statistics | `computeStatistics`, `formatWinRate` | logic done, view pending |
-| FR-08 scores and persistence | `toRecord`, `submitGame`, exactly-once recording | record done, score strip pending |
-| FR-09 board size and symbols | `config`, `createBoard`, `BoardSize` | logic done, setup view pending |
-| FR-10 restore and offline | `restore`, `readCache`, API fallback | logic done, view pending |
-| NFR-MAIN-01 no rules in views | views do not exist yet, rules live in `domain` | held so far |
+| FR-04 restart, cancel, new game | reducer actions | done |
+| FR-05 AI move | `computeMove`, `beginAiTurn`, `completeAiTurn` | done |
+| FR-06 history | `fetchHistory`, `filterRecords`, cache | done |
+| FR-07 statistics | `computeStatistics`, `formatWinRate` | done |
+| FR-08 scores and persistence | `toRecord`, `submitGame`, exactly-once recording | done, score strip in `ScoreStrip.tsx` |
+| FR-09 board size and symbols | `config`, `createBoard`, `BoardSize` | done |
+| FR-10 restore and offline | `restore`, `readCache`, API fallback | done |
+| NFR-MAIN-01 no rules in views | views only dispatch actions, rules live in `domain` | done |
 | NFR-MAIN-02 strict TypeScript | `tsconfig.json` with `strict` | done |
 | NFR-MAIN-03 rules coverage | `rules.test.ts`, 100% branches | done |
 | NFR-PERF-02 AI time budget | `timeBudgetMs` with injected clock | done |
@@ -241,6 +275,8 @@ AI mode adds two steps between 5 and 6: dispatch `beginAiTurn` with the current 
 | `state/gameReducer.test.ts` | transitions, illegal input, restart, cancel, stale AI results, exactly-once recording |
 | `services/cache.test.ts` | round trip, corrupt data, version mismatch, malformed entries, partial writes |
 | `services/apiClient.test.ts` | offline mode, submit, 409, failure queue, flush order |
+| `hooks/useGamePersistence.test.tsx` | restore, cache reset, save, send once, offline queue, retry backoff, no overlapping syncs |
+| `views/*.test.tsx`, `App.test.tsx` | setup, game board and AI turns, history, statistics, header |
 
 Run `npm run test:coverage` to see the numbers. The branch threshold is 80% across the four modules, and `rules.ts` is at 100%.
 
@@ -248,7 +284,7 @@ Run `npm run test:coverage` to see the numbers. The branch threshold is 80% acro
 
 - The board is a flat array because it indexes, serialises and compares without conversion.
 - The session id is generated once, and the record id is derived from it. That single decision gives idempotency for free.
-- The reducer never calls the AI or the network. Side effects stay in the view layer.
+- The reducer never calls the AI or the network. Side effects stay in `GameView` (AI) and `useGamePersistence` (saving).
 - The AI overrides its search with immediate win and block checks, because those are the moves players judge it by.
 - The cache validates instead of trusting. The cost is a few lines per entity, and the benefit is that a corrupt entry cannot break a game in progress.
 - No abstraction was added for a future feature. If a second storage backend or a second AI difficulty is ever needed, it will be added when that work starts.
