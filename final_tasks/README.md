@@ -4,7 +4,19 @@
 **Evaluation:** Monday 2027-01-04
 **Deadline for these tasks:** Sunday 2027-01-03, 18:00. Open your PR by then so there is time to review and merge.
 
-## Where the project stands
+## Status update — 2026-12-31 evening
+
+| Task | Owner | Status |
+|---|---|---|
+| Live backend integration | Muhammad Moawiz Sipra | **Done**, PR #7. Report in `integration_assignments/` |
+| UI and accessibility check | Muhammad Umar Shafiq | **Done**, PR #6. Report and screenshots in `integration_assignments/` |
+| D5 addendum + demo script | Musab Tahir | **Written by Muhammad Abdullah** on 2026-12-31 because the deadline was close: `Deliverables/SE_Deliverable_D5_Group_05_Addendum.pdf` and [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md). Musab still needs to read both and rehearse his part of the demo (steps 3 and 4) |
+| README + PHASES rewrite | Abdullah Rashid | **Written by Muhammad Abdullah** on 2026-12-31. Abdullah Rashid still needs to read the README and rehearse his part of the demo (step 5) |
+| Final checklist and fixes | Muhammad Abdullah | **Done**: [`FINAL_VERIFICATION.md`](FINAL_VERIFICATION.md). Two sync bugs fixed, `.gitignore` fixed |
+
+**What everyone still has to do before Monday:** read [`DEMO_SCRIPT.md`](DEMO_SCRIPT.md), rehearse your own step once on the demo laptop, and know the short answers in "Likely questions".
+
+## Where the project stood when the tasks were assigned
 
 All four integration assignments in `integration_assignments/` are **done and merged** (PRs #2, #3, #4 and Sipra's backend records commit). On `main`:
 

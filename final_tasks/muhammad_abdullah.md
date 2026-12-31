@@ -22,4 +22,4 @@
 
 4. **Rehearsal.** Saturday or Sunday, everyone runs through `final_tasks/DEMO_SCRIPT.md` once, on the laptop that will be used Monday.
 
-5. **Clean up.** Close or delete merged branches (`feature/history-statistics`, `sipra/testing`, `sipra_work` if merged). Make sure `git status` on the demo machine is clean.
+5. **Clean up.** Make sure `git status` on the demo machine is clean. **Do not delete any branch.** `sipra_work` and `sipra/testing` hold commits that are not in `main`'s history (they are also tagged `archive/sipra-work` and `archive/sipra-testing`). The commit history is our record of the time we put in.
