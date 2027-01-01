@@ -101,7 +101,7 @@ Being honest about the gaps:
 
 - **Lighthouse score:** not run by anyone. Umar checked contrast from the CSS values instead.
 - **Screen reader:** cell labels were checked in the DOM ("Row 1, column 1, X, winning line"), but nobody listened with NVDA, Orca or VoiceOver.
-- **My sync fixes against the real MongoDB backend:** checked against the stand-in server only. They don't change the request format, and the contract is the same, but if there is time before Monday it's worth repeating step 6 of the demo script with the real backend.
+- ~~My sync fixes against the real MongoDB backend~~: done on 2027-01-01 on the live deployment, see section 10.
 - **Browsers other than Chromium:** not tested (Firefox, Safari).
 
 ## 9. Git history
@@ -109,3 +109,27 @@ Being honest about the gaps:
 - Every member's work is in `main` as a real merge commit (PRs #2, #3, #4, #6, #7), with the original commit dates.
 - Moawiz's first two commits (`6a00f70` on 2026-12-17 and `831f0f0` on 2026-12-22) were squashed into `f845fa3` when they were first merged, so they are not in `main`'s history. They are kept on the `sipra_work` and `sipra/testing` branches, and are now also tagged `archive/sipra-work` and `archive/sipra-testing`, so they can't get lost even if a branch is deleted.
 - No branch should be deleted before the evaluation.
+
+## 10. Live deployment check (2027-01-01)
+
+Checked on the live site after deploying to Vercel (`tictactoe.mabdullah.top` and `tictactoe-api.mabdullah.top`, backed by MongoDB Atlas).
+
+**API, with curl:**
+
+- [x] `/health` → `"status":"ok"`, `"database":"connected"`
+- [x] New game → 201, same `Idempotency-Key` again → 200, one copy in the database
+- [x] `boardSize: 5` → `VALIDATION_ERROR`, missing `Idempotency-Key` → 400
+- [x] `/game-records/stats` numbers are correct
+- [x] Requests from another website get no `Access-Control-Allow-Origin` header, so browsers block them
+
+**Browser, on the live site: 27/27 passed.** Everything from section 2, plus:
+
+- [x] A finished game is saved to MongoDB, with exactly one POST
+- [x] History loads from the server, not from the cache
+
+**Offline sync against the real database: 6/6 passed.**
+
+- [x] Offline: header shows Offline and "Pending sync: 1", nothing reaches the server
+- [x] Back online: pending clears, the game is saved once, with one POST
+
+This closes the last item that was only tested against the stand-in server.
