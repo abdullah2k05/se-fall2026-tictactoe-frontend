@@ -2,6 +2,8 @@
 
 About 10 minutes. Follow it in order. Each step says who talks and what to click.
 
+> **Note:** in the real presentation the demo is slide 11 and gets about 3 minutes of the 15. Do steps 2 to 6 quickly. See [`presentation/VIVA_GUIDE.md`](../presentation/VIVA_GUIDE.md) for the full run sheet. If the live demo fails, play `presentation/demo_backup.mp4`.
+
 It works with or without the backend. If the backend is not running, skip the parts marked **(backend)**. Everything else works the same in local-only mode.
 
 ## Before the evaluation (30 minutes before)
