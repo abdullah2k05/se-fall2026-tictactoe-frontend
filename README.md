@@ -235,6 +235,7 @@ The full split is in [`integration_assignments/INTEGRATION_COORDINATION.md`](int
 - [`docs/CODE_GUIDE.md`](docs/CODE_GUIDE.md) explains every module, its important functions, and why it works the way it does.
 - [`PHASES.md`](PHASES.md) is the implementation plan.
 - [`final_tasks/DEMO_SCRIPT.md`](final_tasks/DEMO_SCRIPT.md) is the step-by-step demo for the evaluation.
+- [`presentation/`](presentation) holds the slides (`.pptx` and `.pdf`), the backup demo video, and [`VIVA_GUIDE.md`](presentation/VIVA_GUIDE.md), the preparation guide for all five members.
 - D3 in [`Deliverables/`](Deliverables) holds the functional and non-functional requirements the code follows.
 
 ## Known limitations
